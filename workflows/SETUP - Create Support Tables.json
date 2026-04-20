@@ -1,0 +1,192 @@
+{
+  "name": "SETUP - Create Support Tables",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "03ccac58-8966-460c-afaa-14fd5f568999",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "workflow_errors",
+        "columns": {
+          "column": [
+            {
+              "name": "workflow_name"
+            },
+            {
+              "name": "error_message"
+            },
+            {
+              "name": "ticket_id"
+            },
+            {
+              "name": "created_at",
+              "type": "date"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        0
+      ],
+      "id": "a5eb8fff-7f8f-4953-8358-3caaf453c70e",
+      "name": "Create workflow_errors table"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "support_tickets",
+        "columns": {
+          "column": [
+            {
+              "name": "ticket_id"
+            },
+            {
+              "name": "customer_name"
+            },
+            {
+              "name": "email"
+            },
+            {
+              "name": "subject"
+            },
+            {
+              "name": "message"
+            },
+            {
+              "name": "category"
+            },
+            {
+              "name": "priority"
+            },
+            {
+              "name": "status"
+            },
+            {
+              "name": "ai_reply"
+            },
+            {
+              "name": "assigned_team"
+            },
+            {
+              "name": "customer_tier"
+            },
+            {
+              "name": "source"
+            },
+            {
+              "name": "created_at"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        0
+      ],
+      "id": "5f663007-2c51-44b8-8777-ceb33023649b",
+      "name": "Create support_tickets table"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "daily_summaries",
+        "columns": {
+          "column": [
+            {
+              "name": "summary_date",
+              "type": "date"
+            },
+            {
+              "name": "summary_text"
+            },
+            {
+              "name": "created_at",
+              "type": "date"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        688,
+        0
+      ],
+      "id": "6f97e02f-b881-45bd-8161-f21c24562bb7",
+      "name": "Create daily_summaries table1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Create support_tickets table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create support_tickets table": {
+      "main": [
+        [
+          {
+            "node": "Create workflow_errors table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create workflow_errors table": {
+      "main": [
+        [
+          {
+            "node": "Create daily_summaries table1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "90049208-18c8-444e-b779-2d0eeef9acd2",
+  "meta": {
+    "instanceId": "87c5a6b771ffba4224c55c210c96332794c298037301bf066478cddcc3c86901"
+  },
+  "id": "2hRVHKPs2bFw4vJO",
+  "tags": []
+}

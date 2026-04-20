@@ -1,0 +1,87 @@
+{
+  "name": "HELPER - Mock Customer Profile API",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "mock/customer-profile",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1d39bc31-83a8-4e07-8e2e-0ad95e9b263d",
+      "name": "Webhook",
+      "webhookId": "5c6f9a94-4620-46d8-8cfa-a4eb2add18ca"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00217cc8-1478-4803-b78d-e51619e5a2b2",
+              "name": "customer_tier",
+              "value": "pro",
+              "type": "string"
+            },
+            {
+              "id": "d8a07c8e-6611-4c38-95a4-44e0f24b3ff4",
+              "name": "last_ticket_count",
+              "value": "2",
+              "type": "string"
+            },
+            {
+              "id": "34f9d6df-7005-4b79-8d53-8052a816f528",
+              "name": "account_status",
+              "value": "active",
+              "type": "string"
+            },
+            {
+              "id": "61bc4993-d353-480c-b94d-e13cd8efcd81",
+              "name": "email",
+              "value": "={{$json.query.email || \"unknown@example.com\"}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "19cf35c3-861a-4553-8199-a91f090af395",
+      "name": "Return Mock Customer"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Return Mock Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "59030df0-c867-493e-bc44-3edb63ea4754",
+  "meta": {
+    "instanceId": "87c5a6b771ffba4224c55c210c96332794c298037301bf066478cddcc3c86901"
+  },
+  "id": "QNZSduYykc2p9U8W",
+  "tags": []
+}

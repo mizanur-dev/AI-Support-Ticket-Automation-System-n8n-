@@ -1,0 +1,139 @@
+{
+  "name": "SETUP - Load Support KB",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        -32
+      ],
+      "id": "678198f8-db62-4c98-91b4-556355a46872",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      text: \"Billing issues: Refund requests are processed within 5 business days after validation.\",\n      source: \"billing_faq\"\n    }\n  },\n  {\n    json: {\n      text: \"Login issues: Ask the user to reset the password first. If it fails, escalate to technical support.\",\n      source: \"login_faq\"\n    }\n  },\n  {\n    json: {\n      text: \"Shipping delays: Orders may take 3 to 7 business days depending on region.\",\n      source: \"shipping_faq\"\n    }\n  },\n  {\n    json: {\n      text: \"Account suspension: Ask for registered email and last successful login time before escalation.\",\n      source: \"account_faq\"\n    }\n  },\n  {\n    json: {\n      text: \"Feature request: Thank the user, capture exact need, and forward to product team.\",\n      source: \"feature_faq\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        -32
+      ],
+      "id": "78a307f6-e690-40f4-9004-571153056025",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "support-kb",
+          "mode": "list"
+        },
+        "clearStore": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        -32
+      ],
+      "id": "f0d410b5-e943-43ac-bbc9-86f967e7ec76",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        336,
+        160
+      ],
+      "id": "9e3aa9ae-2670-4146-9ae3-07d54f7a21c7",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        160
+      ],
+      "id": "d441b004-9724-4ea2-9ddd-15d2ded62cd2",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "pHivvn4bGLA6TtMf",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c93cf0d6-bf45-4557-b356-777daeb722da",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "87c5a6b771ffba4224c55c210c96332794c298037301bf066478cddcc3c86901"
+  },
+  "id": "aPZrmfjAz7lKDwPC",
+  "tags": []
+}

@@ -1,0 +1,1069 @@
+{
+  "name": "API - Support Ticket Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\n\nconst customer_name = (body.customer_name || \"\").trim();\nconst email = (body.email || \"\").trim().toLowerCase();\nconst subject = (body.subject || \"\").trim();\nconst message = (body.message || \"\").trim();\nconst source = (body.source || \"unknown\").trim();\n\nconst missing = [];\nif (!customer_name) missing.push(\"customer_name\");\nif (!email) missing.push(\"email\");\nif (!subject) missing.push(\"subject\");\nif (!message) missing.push(\"message\");\n\nconst text = `${subject} ${message}`.toLowerCase();\n\nlet priority = \"low\";\nif (\n  text.includes(\"urgent\") ||\n  text.includes(\"cannot login\") ||\n  text.includes(\"still cannot login\") ||\n  text.includes(\"down\") ||\n  text.includes(\"payment failed\")\n) {\n  priority = \"high\";\n} else if (\n  text.includes(\"refund\") ||\n  text.includes(\"delay\") ||\n  text.includes(\"issue\")\n) {\n  priority = \"medium\";\n}\n\nlet category = \"general\";\nif (\n  text.includes(\"refund\") ||\n  text.includes(\"billing\") ||\n  text.includes(\"payment\")\n) {\n  category = \"billing\";\n} else if (\n  text.includes(\"login\") ||\n  text.includes(\"password\") ||\n  text.includes(\"error\")\n) {\n  category = \"technical\";\n} else if (\n  text.includes(\"feature\") ||\n  text.includes(\"request\")\n) {\n  category = \"product\";\n}\n\nconst ticket_id = `TCK-${Date.now()}`;\n\nreturn [\n  {\n    json: {\n      ticket_id,\n      customer_name,\n      email,\n      subject,\n      message,\n      source,\n      priority,\n      category,\n      status: missing.length ? \"invalid\" : \"new\",\n      missing_fields: missing,\n      created_at: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "7879530c-ca43-459f-b565-06079f14adc2",
+      "name": "Normalize Input"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e286e1d5-88fd-4969-9508-6a72f0bb3df0",
+              "leftValue": "status",
+              "rightValue": "invalid",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "974a3d18-031f-47a2-a0f5-83b676b727fd",
+      "name": "Is Invalid Request?"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "support/intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "22d2cf86-c754-4753-aa6f-c6df23fb6a46",
+      "name": "Webhook",
+      "webhookId": "74e8ea00-6912-4bd8-9995-ece764413e02"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        864,
+        -96
+      ],
+      "id": "ab535dc7-6823-42ca-b43c-145547170629",
+      "name": "Respond 400 Invalid"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7072c403-ae3d-40a2-9f80-9416323e9ad2",
+              "name": "success",
+              "value": "false",
+              "type": "string"
+            },
+            {
+              "id": "d5726799-df80-4ede-a40e-558c9ff3f30f",
+              "name": "message",
+              "value": "Invalid request",
+              "type": "string"
+            },
+            {
+              "id": "b0c683e3-9a81-4210-ad94-e5033f530081",
+              "name": "missing_fields",
+              "value": "={{$json.missing_fields}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        656,
+        -96
+      ],
+      "id": "5bad1485-ca29-4e1c-8a43-ed4f74d94173",
+      "name": "Build Invalid Response"
+    },
+    {
+      "parameters": {
+        "operation": "rowExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "j76lDr2yLw4SfcTy",
+          "mode": "list",
+          "cachedResultName": "support_tickets",
+          "cachedResultUrl": "/projects/ySH9HXTw0c7oQujk/datatables/j76lDr2yLw4SfcTy"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{$json.email}}"
+            },
+            {
+              "keyName": "subject",
+              "keyValue": "={{$json.subject}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        80
+      ],
+      "id": "431517ed-1b55-431b-b33c-f2ead3d507f0",
+      "name": "Check Duplicate Exists"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fb99fa1a-7735-43c4-8109-10ac47131fa0",
+              "name": "success",
+              "value": "false",
+              "type": "string"
+            },
+            {
+              "id": "9fe774d5-4630-40bc-8ff5-dcf64fac7715",
+              "name": "message",
+              "value": "Duplicate ticket already exists",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        80
+      ],
+      "id": "e213c62f-ff6a-450e-a8e3-c500b2d1573a",
+      "name": "Build Duplicate Response"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 409
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1072,
+        80
+      ],
+      "id": "858ce263-96ce-4c15-b0ae-804a5b01adb4",
+      "name": "Respond 409 Duplicate"
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "j76lDr2yLw4SfcTy",
+          "mode": "list",
+          "cachedResultName": "support_tickets",
+          "cachedResultUrl": "/projects/ySH9HXTw0c7oQujk/datatables/j76lDr2yLw4SfcTy"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{$json.email}}"
+            },
+            {
+              "keyName": "subject",
+              "keyValue": "={{$json.subject}}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        272
+      ],
+      "id": "79198970-4aec-44a3-a556-19d86b28f308",
+      "name": "Check Duplicate Missing"
+    },
+    {
+      "parameters": {
+        "url": "https://mizanurrahman.app.n8n.cloud/webhook/mock/customer-profile",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{$json.email}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        768,
+        272
+      ],
+      "id": "3cd45507-27f9-45ee-9594-bdb8898c5f0e",
+      "name": "Get Customer Profile"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{$json.category}}",
+                    "rightValue": "=billing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "ce348903-d38b-4d26-bb45-965b9923f881"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ad26c70f-ca56-46ab-ad65-b61c13daae4e",
+                    "leftValue": "={{$json.category}}",
+                    "rightValue": "technical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "62e68f44-9269-4e98-9b85-cfe4ad2a4aa2",
+                    "leftValue": "={{$json.category}}",
+                    "rightValue": "product",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        704
+      ],
+      "id": "1978d98e-9f4d-42f8-a97e-e0c9af82282a",
+      "name": "Route by Category"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e8e8c07e-a93e-46de-b338-ea661cd3ca43",
+              "name": "assigned_team",
+              "value": "finance_support",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1392,
+        48
+      ],
+      "id": "2a056e59-eaef-4b27-b945-6b88f4c046c8",
+      "name": "Set Finance Team"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d06dc524-1408-4261-8e30-2683b924ee71",
+              "name": "assigned_team",
+              "value": "tech_support",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1392,
+        208
+      ],
+      "id": "4b9f3f7e-1da8-4ac8-8ebc-bc6252ab6b70",
+      "name": "Set Tech Team"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3b5d258f-3c4b-4034-bb3d-817dbe2a60ac",
+              "name": "assigned_team",
+              "value": "product_ops",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1392,
+        352
+      ],
+      "id": "f41ffd6b-ad48-44d5-bdf5-8f2b324d57ef",
+      "name": "Set Product Team"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b07c4236-9401-4217-8620-7bc42411e0ab",
+              "name": "assigned_team",
+              "value": "general_support",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1392,
+        512
+      ],
+      "id": "e3be7ff7-0390-4a5e-9fed-197810b9f168",
+      "name": "Set General Team"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {
+          "includeUnpaired": true
+        }
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1760,
+        288
+      ],
+      "id": "787b0d6a-f522-412d-8ae4-0dfa2c830a0d",
+      "name": "Merge Profile + Routing"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a support triage agent.\nUse the knowledge base tool for factual answers.\nDraft a short, polite support reply.\nDo not promise refunds unless the policy clearly says so.\n\nTicket details:\nCustomer: {{$json.customer_name}}\nEmail: {{$json.email}}\nSubject: {{$json.subject}}\nMessage: {{$json.message}}\nCategory: {{$json.category}}\nPriority: {{$json.priority}}\nAssigned team: {{$json.assigned_team}}\nCustomer tier: {{$json.customer_tier}}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2128,
+        288
+      ],
+      "id": "d047a311-63a2-4ed0-99fb-32b62adb28f9",
+      "name": "Draft AI Reply"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1968,
+        528
+      ],
+      "id": "cc5f74aa-d284-458f-8c81-a6c851322ac7",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "pHivvn4bGLA6TtMf",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "1",
+        "contextWindowLength": "={{$json.email}}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        2128,
+        528
+      ],
+      "id": "3d8ad105-a3ea-4e45-876b-64e44f0c47a6",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Use this tool for support FAQ and policy lookup.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "support-kb",
+          "mode": "list",
+          "cachedResultName": "support-kb"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        2256,
+        528
+      ],
+      "id": "734798da-2531-406a-adfc-8e7aeafcdb97",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "31099902-a2c8-426b-9603-263c32c6d997",
+              "name": "ticket_id",
+              "value": "={{$json.ticket_id}}",
+              "type": "string"
+            },
+            {
+              "id": "8c102f4a-2355-4d17-a4d5-2de5d6d4e498",
+              "name": "customer_name",
+              "value": "={{$json.customer_name}}",
+              "type": "string"
+            },
+            {
+              "id": "6af34cb6-0804-45f4-a714-4c80827709af",
+              "name": "email",
+              "value": "={{$json.email}}",
+              "type": "string"
+            },
+            {
+              "id": "fdd3540d-a9db-4467-957d-87e576380380",
+              "name": "subject",
+              "value": "={{$json.subject}}",
+              "type": "string"
+            },
+            {
+              "id": "54182500-79fe-4974-bf05-7356ce0b6dfe",
+              "name": "message",
+              "value": "={{$json.message}}",
+              "type": "string"
+            },
+            {
+              "id": "87a05e77-c2f3-4f77-818f-3a3f4d8371e0",
+              "name": "source",
+              "value": "={{$json.source}}",
+              "type": "string"
+            },
+            {
+              "id": "0b357667-88c4-4632-af67-b7f9313bcf89",
+              "name": "priority",
+              "value": "={{$json.priority}}",
+              "type": "string"
+            },
+            {
+              "id": "1d64608a-f096-456b-854b-351b83b54659",
+              "name": "category",
+              "value": "={{$json.category}}",
+              "type": "string"
+            },
+            {
+              "id": "969910db-1406-4c2d-820a-d5232f25384d",
+              "name": "created_at",
+              "value": "={{$json.created_at}}",
+              "type": "string"
+            },
+            {
+              "id": "2aa25773-87d0-4e70-b482-278af58a3c75",
+              "name": "assigned_team",
+              "value": "={{$json.assigned_team}}",
+              "type": "string"
+            },
+            {
+              "id": "a11f7db0-3de5-4f26-bcec-ea2478d0216a",
+              "name": "customer_tier",
+              "value": "={{$json.customer_tier}}",
+              "type": "string"
+            },
+            {
+              "id": "50c8176f-3be9-4d4a-af87-9c89bb92b331",
+              "name": "ai_reply",
+              "value": "={{$json.ai_reply || $json.output || $json.text || $json.response}}",
+              "type": "string"
+            },
+            {
+              "id": "1754aaca-37ce-48c3-98b4-9e6614974d02",
+              "name": "status",
+              "value": "open",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2832,
+        32
+      ],
+      "id": "b6cdc0dd-f398-46bc-806a-eff19f7ecb30",
+      "name": "Prepare Save Payload"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2352,
+        736
+      ],
+      "id": "041e4403-519c-447a-bb43-946b0ac3068c",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "pHivvn4bGLA6TtMf",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {
+          "includeUnpaired": true
+        }
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2592,
+        32
+      ],
+      "id": "fd1031f8-71a9-46f3-8530-4de1cbf62354",
+      "name": "Merge AI + Ticket Data"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "TaWn7NTR7rrLvK00",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/TaWn7NTR7rrLvK00",
+          "cachedResultName": "SUB - Save Ticket"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3040,
+        32
+      ],
+      "id": "d5f23ec1-09c8-473b-a7a0-a524f57557c1",
+      "name": "Save Ticket"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8422e161-00d6-411c-95dc-a9c5e71e8791",
+              "name": "success",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "b69dda03-3683-489d-9181-bb8d6429688e",
+              "name": "message",
+              "value": "Ticket accepted",
+              "type": "string"
+            },
+            {
+              "id": "1ac63279-127c-444c-9db2-0efdbadded50",
+              "name": "ticket_id",
+              "value": "={{$('Prepare Save Payload').item.json.ticket_id}}",
+              "type": "string"
+            },
+            {
+              "id": "a413c872-8a68-488d-a572-d587ef931bcb",
+              "name": "category",
+              "value": "={{$('Prepare Save Payload').item.json.ticket_id}}",
+              "type": "string"
+            },
+            {
+              "id": "9c05001b-2333-4f6d-ae63-dfd9be8e8f10",
+              "name": "priority",
+              "value": "={{$('Prepare Save Payload').item.json.priority}}",
+              "type": "string"
+            },
+            {
+              "id": "abace988-6a6f-48bd-b9c7-01dc0041d9c7",
+              "name": "assigned_team",
+              "value": "={{$('Prepare Save Payload').item.json.assigned_team}}",
+              "type": "string"
+            },
+            {
+              "id": "9c5c3253-1233-41fa-a332-907b20d9d7b3",
+              "name": "customer_tier",
+              "value": "={{$('Prepare Save Payload').item.json.customer_tier}}",
+              "type": "string"
+            },
+            {
+              "id": "23f532e8-4c2c-4c4b-b02a-29f113d1f844",
+              "name": "ai_reply",
+              "value": "={{$('Prepare Save Payload').item.json.ai_reply}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3248,
+        32
+      ],
+      "id": "a74a0521-8ad5-4721-bfb5-d1084ca5eef4",
+      "name": "Build Success Response"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3456,
+        32
+      ],
+      "id": "0ab6c66c-ef57-446e-a566-fa1321c6ccd5",
+      "name": "Respond 200 Success"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Is Invalid Request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Invalid Request?": {
+      "main": [
+        [
+          {
+            "node": "Build Invalid Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Duplicate Missing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Duplicate Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Invalid Response": {
+      "main": [
+        [
+          {
+            "node": "Respond 400 Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duplicate Exists": {
+      "main": [
+        [
+          {
+            "node": "Build Duplicate Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Duplicate Response": {
+      "main": [
+        [
+          {
+            "node": "Respond 409 Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Duplicate Missing": {
+      "main": [
+        [
+          {
+            "node": "Get Customer Profile",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route by Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Customer Profile": {
+      "main": [
+        [
+          {
+            "node": "Merge Profile + Routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Category": {
+      "main": [
+        [
+          {
+            "node": "Set Finance Team",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Tech Team",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Product Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Product Team": {
+      "main": [
+        [
+          {
+            "node": "Merge Profile + Routing",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Profile + Routing": {
+      "main": [
+        [
+          {
+            "node": "Draft AI Reply",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge AI + Ticket Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft AI Reply",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Draft AI Reply",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "Draft AI Reply",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft AI Reply": {
+      "main": [
+        [
+          {
+            "node": "Merge AI + Ticket Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Set General Team": {
+      "main": [
+        [
+          {
+            "node": "Merge Profile + Routing",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Set Tech Team": {
+      "main": [
+        [
+          {
+            "node": "Merge Profile + Routing",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Set Finance Team": {
+      "main": [
+        [
+          {
+            "node": "Merge Profile + Routing",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge AI + Ticket Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare Save Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Save Payload": {
+      "main": [
+        [
+          {
+            "node": "Save Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Ticket": {
+      "main": [
+        [
+          {
+            "node": "Build Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Success Response": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2fa4b00c-c180-47eb-935d-077dbe3bff0c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "87c5a6b771ffba4224c55c210c96332794c298037301bf066478cddcc3c86901"
+  },
+  "id": "fq5aoTFG2eUefVx0",
+  "tags": []
+}
